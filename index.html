@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>نجوم × القمة</title>
+<style>
+html{color-scheme:light !important;background:white !important}
+body{margin:0;background:white !important;color:black !important;font-family:'Cairo',Tahoma,sans-serif;padding:10px}
+.paper{max-width:800px;margin:auto;background:#fff !important;color:black !important;padding:14px}
+#mainTitle{font-size:50px;font-weight:900;text-align:center;margin:4px 0;color:#1e40af !important}
+#mainTitle .x{color:black}
+#editorial{text-align:center;font-size:18px;margin:10px 0;border-top:2px solid #000;border-bottom:2px solid #000;padding:8px;color:black !important}
+.toolbar{background:#eee !important;padding:8px;text-align:center;margin:10px 0;border:1px solid #ccc}
+.toolbar button,.toolbar select{margin:3px;padding:8px 10px;font-size:15px;background:white;color:black}
+.manual-bar{background:#ede9fe;padding:6px;text-align:center;margin:5px 0;border:1px solid #a78bfa}
+.manual-bar button{margin:2px;padding:6px 8px;background:white;color:black}
+.news{border:1px solid #ccc;padding:12px;margin:12px 0;overflow:hidden;background:white !important;color:black !important}
+.news img{width:100%;max-height:500px;object-fit:cover;margin:8px 0;display:block}
+.headline{font-size:36px;text-align:center;background:#e0e7ff !important;color:black !important;padding:10px;margin:12px 0;overflow:hidden}
+.editable{min-height:40px;outline:none;padding:6px;color:black !important;background:white !important}
+.img-bar{text-align:center;margin:8px 0}
+.img-bar button{padding:10px 14px;font-size:15px;margin:3px;background:white;color:black}
+.img-ctrl{background:#f3f4f6 !important;border:1px solid #ccc;padding:8px;margin:8px 0;text-align:center;font-size:14px;color:black}
+.img-ctrl button{margin:2px;padding:6px 10px;background:white;color:black}
+.img-ctrl input{width:140px}
+body.preview .toolbar,body.preview .manual-bar,body.preview .img-bar,body.preview .img-ctrl,body.preview #addHeadlineBtn,body.preview #addNewsBtn,body.preview #previewBtn,body.preview #printBtn,body.preview #saveBtn,body.preview #clearBtn{display:none !important}
+body.preview .news,body.preview .headline{border:none !important}
+body.preview #exitPreview{display:inline-block !important}
+#exitPreview{display:none;padding:12px 18px;font-size:18px;margin:5px;background:#1e40af;color:white}
+#saveMsg{color:green;font-weight:bold;text-align:center;display:none}
+button{color:black}
+@media print{button,input,select,.toolbar,.manual-bar,.img-bar,.img-ctrl{display:none !important} [contenteditable]{border:none !important;outline:none !important}}
+</style>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="نجوم × القمة">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+</head>
+<body>
+
+<div id="pwaInstallWrap" style="position:sticky;top:0;z-index:9999;text-align:center;padding:8px;background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;margin:0 auto 10px;max-width:800px">
+  <button id="pwaInstallBtn" type="button" style="padding:10px 18px;border:0;border-radius:7px;background:#1e40af;color:#fff;font-weight:bold;font-size:16px;cursor:pointer">⬇️ تثبيت التطبيق</button>
+  <span id="pwaInstallStatus" role="status" style="display:block;font-size:12px;margin-top:5px;color:#1e3a8a">يمكن تثبيت التطبيق على الهاتف أو الكمبيوتر عند فتحه من رابط آمن (HTTPS).</span>
+</div>
+
+<div class="paper">
+<h1 id="mainTitle" contenteditable="true">نجوم <span class="x">×</span> القمة</h1>
+<div class="toolbar" id="mainToolbar"></div>
+<div id="editorial" contenteditable="true">هيئة التحرير | رئيس التحرير : نجوم القمة | العدد : 1 | التاريخ : 17 / 12 / 2026</div>
+<div id="saveMsg">✅ تم الحفظ</div>
+<div id="newsArea"></div>
+<div style="text-align:center">
+<button id="addHeadlineBtn" type="button" style="padding:12px 18px;font-size:18px;margin:5px">+ إضافة عنوان رئيسي</button>
+<button id="addNewsBtn" type="button" style="padding:12px 18px;font-size:18px;margin:5px">+ إضافة خبر</button><br>
+<button id="saveBtn" type="button" style="padding:12px 18px;font-size:18px;margin:5px;background:#22c55e;color:white">💾 حفظ</button>
+<button id="previewBtn" type="button" style="padding:12px 18px;font-size:18px;margin:5px">👀 معاينة</button>
+<button id="exitPreview" type="button">✖️ خروج من المعاينة</button>
+<button id="printBtn" type="button" style="padding:12px 18px;font-size:18px;margin:5px">حفظ لـ PDF 🖨️</button>
+<button id="clearBtn" type="button" style="padding:12px 18px;font-size:18px;margin:5px;background:#ffdddd">🗑️ مسح الكل و بداية جديدة</button>
+</div>
+</div>
+<script>
+let activeEl=null;
+document.addEventListener('focusin',e=>{let el=e.target.closest('[contenteditable]'); if(el) activeEl=el;});
+document.addEventListener('click',e=>{let el=e.target.closest('[contenteditable]'); if(el) activeEl=el;});
+function getTarget(){let s=window.getSelection(); if(s.rangeCount>0){let n=s.anchorNode; let el=n?(n.nodeType==3?n.parentElement:n):null; while(el && !el.isContentEditable) el=el.parentElement; if(el) activeEl=el;} return activeEl||document.getElementById('mainTitle');}
+function doCmd(cmd,val){let el=getTarget(); if(!el) return; el.focus(); let s=window.getSelection(); if(s.rangeCount>0 && !s.getRangeAt(0).collapsed){if(cmd=='fontName') document.execCommand('fontName',false,val); else if(cmd=='foreColor') document.execCommand('foreColor',false,val); else if(cmd=='fontSize') document.execCommand('fontSize',false,val); else if(cmd=='hiliteColor') document.execCommand('hiliteColor',false,val); else if(cmd=='bold') document.execCommand('bold'); else if(cmd=='italic') document.execCommand('italic'); else if(cmd=='underline') document.execCommand('underline'); else if(cmd=='justifyRight') document.execCommand('justifyRight'); else if(cmd=='justifyCenter') document.execCommand('justifyCenter'); else if(cmd=='justifyLeft') document.execCommand('justifyLeft'); else if(cmd=='removeFormat') document.execCommand('removeFormat'); else if(cmd=='selectAll') document.execCommand('selectAll'); saveData(); return;} if(cmd=='fontName') el.style.fontFamily=val; if(cmd=='foreColor') el.style.color=val; if(cmd=='fontSize') el.style.fontSize=['','10px','13px','16px','18px','24px','32px','48px'][parseInt(val)]||'20px'; if(cmd=='hiliteColor') el.style.backgroundColor=val; if(cmd=='bold') el.style.fontWeight=el.style.fontWeight=='bold'?'normal':'bold'; if(cmd=='italic') el.style.fontStyle=el.style.fontStyle=='italic'?'normal':'italic'; if(cmd=='underline') el.style.textDecoration=el.style.textDecoration=='underline'?'none':'underline'; if(cmd=='justifyRight') el.style.textAlign='right'; if(cmd=='justifyCenter') el.style.textAlign='center'; if(cmd=='justifyLeft') el.style.textAlign='left'; if(cmd=='removeFormat') el.removeAttribute('style'); if(cmd=='selectAll'){let r=document.createRange(); r.selectNodeContents(el); s.removeAllRanges(); s.addRange(r);} saveData();}
+function makeToolbar(){let t=document.createElement('div'); t.className='toolbar'; t.innerHTML=`<select onchange="doCmd('fontName',this.value);this.value=''"><option value="">نوع الخط</option><option value="Almarai">Almarai</option><option value="Arial">Arial</option><option value="Tahoma">Tahoma</option><option value="Cairo">Cairo</option><option value="Amiri">Amiri</option><option value="Tajawal">Tajawal</option></select><select onchange="doCmd('foreColor',this.value);this.value=''"><option value="">لون الكتابة</option><option value="red">أحمر</option><option value="blue">أزرق</option><option value="black">أسود</option><option value="green">أخضر</option></select><select onchange="doCmd('fontSize',this.value);this.value=''"><option value="">حجم الخط</option><option value="2">صغير</option><option value="4">وسط</option><option value="6">كبير</option><option value="7">كبير شديد</option></select><select onchange="doCmd('hiliteColor',this.value);this.value=''"><option value="">تظليل</option><option value="yellow">أصفر</option><option value="green">أخضر</option><option value="transparent">بدون</option></select><br><button type="button" onclick="doCmd('selectAll')">تحديد الكل</button><button type="button" onclick="doCmd('bold')">سميك</button><button type="button" onclick="doCmd('italic')">مائل</button><button type="button" onclick="doCmd('underline')">تحتو خط</button><button type="button" onclick="doCmd('justifyRight')">يمين</button><button type="button" onclick="doCmd('justifyCenter')">وسط</button><button type="button" onclick="doCmd('justifyLeft')">يسار</button><button type="button" onclick="doCmd('removeFormat')">مسح التنسيق</button>`; return t;}
+document.getElementById('mainToolbar').appendChild(makeToolbar());
+function addManual(el){if(el.dataset.manual) return; el.dataset.manual="1"; let bar=document.createElement('div'); bar.className='manual-bar'; bar.innerHTML='<span style="font-size:12px;color:#7c3aed">جر العنوان بيدك</span><button type="button">A-</button><button type="button">A+</button><input type="range" min="20" max="120" value="50"><button type="button">لف يسار</button><button type="button">لف يمين</button><button type="button" style="background:#ffdddd">مسح التظليل</button>'; el.after(bar); let btns=bar.querySelectorAll('button'); let range=bar.querySelector('input'); let size=parseInt(getComputedStyle(el).fontSize)||50; let rot=0; function apply(){el.style.fontSize=size+'px'; el.querySelectorAll('*').forEach(s=>{s.style.fontSize=size+'px';}); el.style.transform='rotate('+rot+'deg)'; range.value=size; saveData();} btns[0].onclick=()=>{size-=2; apply();}; btns[1].onclick=()=>{size+=2; apply();}; range.oninput=()=>{size=parseInt(range.value); apply();}; btns[2].onclick=()=>{rot-=5; apply();}; btns[3].onclick=()=>{rot+=5; apply();}; btns[4].onclick=()=>{el.innerHTML=el.innerText; el.style.background='transparent'; size=50; rot=0; apply(); alert('تم مسح التظليل ✅');};}
+addManual(document.getElementById('mainTitle'));
+function makeImageControls(img,wrap){let ctrl=document.createElement('div'); ctrl.className='img-ctrl'; ctrl.innerHTML='<div>🖼️ تحكم في الصورة</div>'; let r=document.createElement('input'); r.type='range'; r.min='20'; r.max='100'; r.value='100'; let lbl=document.createElement('span'); lbl.textContent=' حجم 100% '; r.oninput=()=>{img.style.width=r.value+'%'; lbl.textContent=' حجم '+r.value+'% '; saveData();}; let bIn=document.createElement('button'); bIn.textContent='جوه النص'; let bOut=document.createElement('button'); bOut.textContent='بره النص'; let bR=document.createElement('button'); bR.textContent='يمين'; let bC=document.createElement('button'); bC.textContent='وسط'; let bL=document.createElement('button'); bL.textContent='يسار'; let bTop=document.createElement('button'); bTop.textContent='⬆️ فوق'; let bBot=document.createElement('button'); bBot.textContent='⬇️ تحت'; let bDel=document.createElement('button'); bDel.textContent='🗑️ حذف الصورة'; bDel.style.background='#ffdddd'; bIn.onclick=()=>{img.style.width=r.value+'%'; img.style.float='right'; img.style.margin='8px'; saveData();}; bOut.onclick=()=>{img.style.width='100%'; img.style.float='none'; img.style.margin='8px 0'; r.value='100'; lbl.textContent=' حجم 100% '; saveData();}; bR.onclick=()=>{img.style.float='right'; img.style.display='block'; img.style.marginLeft='auto'; img.style.marginRight='0'; saveData();}; bL.onclick=()=>{img.style.float='left'; img.style.display='block'; img.style.marginRight='auto'; img.style.marginLeft='0'; saveData();}; bC.onclick=()=>{img.style.float='none'; img.style.display='block'; img.style.margin='8px auto'; saveData();}; bTop.onclick=()=>{let p=wrap.parentElement; p.insertBefore(wrap,p.firstChild); saveData();}; bBot.onclick=()=>{let p=wrap.parentElement; p.appendChild(wrap); saveData();}; bDel.onclick=()=>{wrap.remove(); saveData();}; ctrl.appendChild(r); ctrl.appendChild(lbl); ctrl.appendChild(document.createElement('br')); ctrl.appendChild(bIn); ctrl.appendChild(bOut); ctrl.appendChild(bR); ctrl.appendChild(bC); ctrl.appendChild(bL); ctrl.appendChild(bTop); ctrl.appendChild(bBot); ctrl.appendChild(bDel); return ctrl;}
+function makeImageBar(box){let bar=document.createElement('div'); bar.className='img-bar'; let btn=document.createElement('button'); btn.type='button'; btn.textContent='🖼️ + إضافة صورة'; let del=document.createElement('button'); del.type='button'; del.textContent='🗑️ حذف الخبر'; del.style.background='#ffdddd'; let file=document.createElement('input'); file.type='file'; file.accept='image/*'; file.style.display='none'; file.multiple=true; btn.onclick=()=>{file.click();}; file.onchange=()=>{for(let f of file.files){let rd=new FileReader(); rd.onload=()=>{let wrap=document.createElement('div'); let img=document.createElement('img'); img.src=rd.result; wrap.appendChild(img); wrap.appendChild(makeImageControls(img,wrap)); box.appendChild(wrap); saveData();}; rd.readAsDataURL(f);}}; del.onclick=()=>{if(confirm('تحذف الخبر دا؟')){box.remove(); saveData();}}; bar.appendChild(btn); bar.appendChild(del); bar.appendChild(file); return bar;}
+function addHeadline(html){let area=document.getElementById('newsArea'); let h=document.createElement('div'); h.className='headline'; h.appendChild(makeToolbar()); let t=document.createElement('div'); t.contentEditable=true; t.className='editable'; t.innerHTML=html||'اكتب العنوان هنا...'; h.appendChild(t); h.appendChild(makeImageBar(h)); area.appendChild(h); saveData(); t.focus(); return h;}
+function addNews(html){let area=document.getElementById('newsArea'); let d=document.createElement('div'); d.className='news'; d.appendChild(makeToolbar()); let t=document.createElement('div'); t.contentEditable=true; t.className='editable'; t.innerHTML=html||'اكتب الخبر هنا...'; d.appendChild(t); d.appendChild(makeImageBar(d)); area.appendChild(d); saveData(); t.focus(); return d;}
+function saveData(){try{let data={title:document.getElementById('mainTitle').innerHTML,titleStyle:document.getElementById('mainTitle').getAttribute('style')||'',editorial:document.getElementById('editorial').innerHTML,news:[]}; document.querySelectorAll('#newsArea > div').forEach(div=>{let editable=div.querySelector('.editable'); data.news.push({type:div.className,html:editable?editable.innerHTML:''});}); localStorage.setItem('nujoom_qima',JSON.stringify(data)); let m=document.getElementById('saveMsg'); if(m){m.style.display='block'; setTimeout(()=>{m.style.display='none';},1500);}}catch(e){}}
+function loadData(){try{let raw=localStorage.getItem('nujoom_qima'); if(!raw) return; let data=JSON.parse(raw); if(data.title) document.getElementById('mainTitle').innerHTML=data.title; if(data.titleStyle) document.getElementById('mainTitle').setAttribute('style',data.titleStyle); if(data.editorial) document.getElementById('editorial').innerHTML=data.editorial; if(data.news) data.news.forEach(n=>{if(n.type.includes('headline')) addHeadline(n.html); else addNews(n.html);});}catch(e){}}
+document.addEventListener('input',()=>{saveData();});
+document.getElementById('addHeadlineBtn').onclick=()=>addHeadline();
+document.getElementById('addNewsBtn').onclick=()=>addNews();
+document.getElementById('previewBtn').onclick=()=>{document.body.classList.add('preview'); window.scrollTo(0,0);};
+document.getElementById('exitPreview').onclick=()=>{document.body.classList.remove('preview');};
+document.getElementById('printBtn').onclick=()=>{window.print();};
+document.getElementById('saveBtn').onclick=()=>{saveData(); alert('✅ اتحفظ');};
+document.getElementById('clearBtn').onclick=()=>{if(confirm('تمسح كل الجريدة؟')){localStorage.removeItem('nujoom_qima'); document.getElementById('newsArea').innerHTML=''; document.getElementById('mainTitle').innerHTML='نجوم <span class="x">×</span> القمة';}};
+loadData();
+</script>
+<script>
+
+// PWA installation and offline support. Existing app data remains in localStorage.
+(function () {
+  const installBtn = document.getElementById('pwaInstallBtn');
+  const status = document.getElementById('pwaInstallStatus');
+  let deferredPrompt = null;
+
+  function setStatus(message) {
+    if (status) status.textContent = message;
+  }
+
+  function isStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+  }
+
+  if (isStandalone()) {
+    installBtn.textContent = '✓ التطبيق مثبت';
+    installBtn.disabled = true;
+    installBtn.style.opacity = '0.75';
+    setStatus('التطبيق مثبت ويعمل في وضع التطبيق المستقل.');
+  }
+
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferredPrompt = event;
+    installBtn.hidden = false;
+    installBtn.disabled = false;
+    setStatus('التطبيق جاهز للتثبيت على هذا الجهاز.');
+  });
+
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    installBtn.textContent = '✓ تم تثبيت التطبيق';
+    installBtn.disabled = true;
+    setStatus('تم تثبيت نجوم × القمة بنجاح.');
+  });
+
+  installBtn.addEventListener('click', async function () {
+    if (isStandalone()) {
+      setStatus('التطبيق مثبت بالفعل على هذا الجهاز.');
+      return;
+    }
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        setStatus('تم قبول طلب التثبيت. أكمل الخطوات التي يعرضها المتصفح.');
+      } else {
+        setStatus('لم يتم التثبيت. يمكنك الضغط على الزر والمحاولة مرة أخرى.');
+      }
+      deferredPrompt = null;
+      return;
+    }
+
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/i.test(ua)) {
+      setStatus('على iPhone/iPad: افتح الصفحة في Safari، اضغط مشاركة، ثم «إضافة إلى الشاشة الرئيسية».');
+    } else if (!window.isSecureContext) {
+      setStatus('يلزم فتح التطبيق من رابط HTTPS (مثل GitHub Pages)؛ فتح ملف HTML مباشرة لا يتيح تثبيت PWA.');
+    } else {
+      setStatus('إذا لم يظهر التثبيت: افتح قائمة المتصفح ⋮ ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');
+    }
+  });
+
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js')
+        .then(function () { setStatus(isStandalone() ? 'التطبيق مثبت ويعمل دون إنترنت.' : 'دعم العمل دون إنترنت جاهز. إذا لم يظهر التثبيت، استخدم قائمة المتصفح.'); })
+        .catch(function () { setStatus('تعذر تفعيل التخزين دون إنترنت. تحقق من رفع ملف sw.js بجانب الصفحة.'); });
+    });
+  } else if (!window.isSecureContext) {
+    setStatus('للتثبيت والعمل دون إنترنت بعد أول زيارة، ارفع ملفات الحزمة على استضافة HTTPS.');
+  }
+})();
+
+</script>
+</body>
+</html>
